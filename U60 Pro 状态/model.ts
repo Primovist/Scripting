@@ -26,6 +26,7 @@ export interface DashboardData {
   snr: string
   updateTime: string
   stale?: boolean
+  source?: "OpenWrt" | "WebSSH"
 }
 
 export type UbusMap = Record<number, any>
@@ -189,7 +190,7 @@ function currentBand(net: any): string {
   return "--"
 }
 
-function formatBytes(raw: number): { value: string; unit: string } {
+export function formatBytes(raw: number): { value: string; unit: string } {
   if (!Number.isFinite(raw) || raw < 0) return { value: "--", unit: "" }
   const gb = raw / 1073741824
   if (gb >= 1) {
@@ -203,7 +204,7 @@ function formatBytes(raw: number): { value: string; unit: string } {
   }
 }
 
-function formatUpdateTime(date: Date): string {
+export function formatUpdateTime(date: Date): string {
   return [
     date.getFullYear(),
     "-",
