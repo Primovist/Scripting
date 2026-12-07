@@ -8,6 +8,8 @@ import {
 } from "./config"
 import { DashboardData, makeDashboardData, UbusMap } from "./model"
 
+import { detectOpenWrt, fetchOpenWrt } from "./openwrt"
+
 type FetchResponse = Awaited<ReturnType<typeof fetch>>
 
 interface RPCResponse {
@@ -38,11 +40,17 @@ const BATCH_REQUESTS = [
   }),
 ]
 
-export async function fetchDashboardData(): Promise<DashboardData> {
+export async function fetchDashboardData(onSource?: (source: "OpenWrt" | "WebSSH") => void): Promise<DashboardData> {
   const config = getConfig()
-  if (!config.baseURL) throw new Error("请先填写 WebSSH 地址")
-  if (!config.username) throw new Error("请先填写 WebSSH 用户名")
-  if (!getPassword()) throw new Error("请先填写 WebSSH 密码")
+  if (!config.baseURL) throw new Error("请先填写路由器地址")
+  if (!config.username) throw new Error("请先填写用户名")
+  const password = getPassword()
+  if (!password) throw new Error("请先填写密码")
+
+  if (await detectOpenWrt(config.baseURL)) {
+    onSource?.("OpenWrt")
+    return fetchOpenWrt(config.baseURL, config.username, password)
+  }
 
   let token = getToken()
   if (!token) token = await login()
@@ -77,12 +85,13 @@ export async function fetchDashboardData(): Promise<DashboardData> {
     if (code === 0) map[item.id] = item.result?.[1]
   }
   if (!map[1]) throw new Error("未取得关键网络状态，请检查 WebSSH 权限")
+  onSource?.("WebSSH")
 
   const [unreadSMS, qci] = await Promise.all([
     fetchUnreadSMS(token).catch(() => 0),
     fetchQCI(token).catch(() => "--"),
   ])
-  return makeDashboardData(map, unreadSMS, qci)
+  return { ...makeDashboardData(map, unreadSMS, qci), source: "WebSSH" }
 }
 
 export async function testConnection(): Promise<DashboardData> {
@@ -161,7 +170,10 @@ async function fetchQCI(token: string): Promise<string> {
 
 function qciNumber(value: unknown): string | null {
   const text = String(value ?? "").trim()
-  return /^\d+$/.test(text) ? String(Number(text)) : null
+  if (!/^\d+$/.test(text)) return null
+  const number = Number(text)
+  // QCI=0 是插件返回的无效/未配置值，不应覆盖后续的有效 QCI。
+  return number > 0 ? String(number) : null
 }
 
 function qciFromRaw(value: unknown): string | null {
