@@ -48,10 +48,10 @@ function SettingsView() {
         }}
       >
         <Section
-          header={<Text>WebSSH-u60pro</Text>}
+          header={<Text>路由器连接</Text>}
           footer={
             <Text foregroundStyle="secondaryLabel">
-              地址请填写到 WebSSH 根路径；若设置了 WebBaseDir，也要包含该路径。HTTP 局域网地址可直接使用。
+              自动识别 OpenWrt 或 WebSSH。OpenWrt 填路由器根地址；WebSSH 若设置了 WebBaseDir，地址需包含该路径。
             </Text>
           }
         >
@@ -129,7 +129,7 @@ function SettingsView() {
         </Section>
 
         <Section>
-          <Text>点击整个小组件即可刷新。密码保存在当前脚本独立的系统钥匙串中。数据字段与 WebSSH-u60pro 首页的 UBUS 批量请求保持一致。温度显示为“CPU温度|电池温度”。</Text>
+          <Text>点击整个小组件即可刷新。密码保存在当前脚本独立的系统钥匙串中。两种固件共用同一组件布局。温度显示为“CPU温度|电池温度”。</Text>
         </Section>
       </List>
     </NavigationStack>
