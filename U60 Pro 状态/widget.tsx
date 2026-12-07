@@ -1,6 +1,7 @@
 import { Text, VStack, Widget } from "scripting"
 import { fetchDashboardData } from "./api"
-import { emptyDashboardData } from "./model"
+import { emptyDashboardData, type DashboardData } from "./model"
+import { getConfig } from "./config"
 import { U60ProWidget } from "./widget_view"
 
 ;(async () => {
@@ -16,13 +17,17 @@ import { U60ProWidget } from "./widget_view"
     return
   }
 
+  const cacheKey = "u60pro.last.dashboard.v2"
+  const config = JSON.stringify(getConfig())
+  let source: DashboardData["source"]
   try {
-    const data = await fetchDashboardData()
-    Storage.set("u60pro.last.dashboard.v1", data)
+    const data = await fetchDashboardData(value => { source = value })
+    Storage.set(cacheKey, { config, data })
     Widget.present(<U60ProWidget data={data} />)
   } catch (error) {
-    const cached = Storage.get<any>("u60pro.last.dashboard.v1")
-    const data = cached ?? emptyDashboardData(shortError(error))
+    const cached = Storage.get<{ config: string; data: DashboardData }>(cacheKey)
+    const data = cached && cached.config === config && (!source || source === cached.data.source)
+      ? cached.data : emptyDashboardData(shortError(error))
     data.stale = true
     Widget.present(<U60ProWidget data={data} />)
   }
