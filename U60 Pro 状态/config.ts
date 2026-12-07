@@ -16,10 +16,13 @@ export function getConfig(): AppConfig {
 }
 
 export function saveConfig(config: AppConfig, password?: string): void {
-  Storage.set(CONFIG_KEY, {
-    baseURL: normalizeBaseURL(config.baseURL),
-    username: config.username.trim(),
-  })
+  const previous = getConfig()
+  const next = { baseURL: normalizeBaseURL(config.baseURL), username: config.username.trim() }
+  if (previous.baseURL !== next.baseURL || previous.username !== next.username) {
+    Keychain.remove(PASSWORD_KEY)
+    clearToken()
+  }
+  Storage.set(CONFIG_KEY, next)
   if (password !== undefined && password !== "") {
     Keychain.set(PASSWORD_KEY, password, {
       accessibility: "first_unlock_this_device",
